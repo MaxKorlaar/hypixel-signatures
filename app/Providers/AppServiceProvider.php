@@ -32,6 +32,7 @@
 
     namespace App\Providers;
 
+    use App\Utilities\HypixelApiCheck;
     use App\Utilities\QueuePreforkCheck;
     use Illuminate\Routing\UrlGenerator;
     use Illuminate\Support\ServiceProvider;
@@ -77,7 +78,8 @@
                 DebugModeCheck::new(),
                 EnvironmentCheck::new(),
                 QueueCheck::new(),
-                QueuePreforkCheck::new()
+                QueuePreforkCheck::new(),
+                HypixelApiCheck::new(),
             ]);
         }
     }
