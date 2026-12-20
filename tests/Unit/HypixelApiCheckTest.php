@@ -34,6 +34,7 @@
 
     use App\Utilities\HypixelApiCheck;
     use Illuminate\Http\Client\Request;
+    use Illuminate\Support\Facades\Cache;
     use Illuminate\Support\Facades\Http;
     use Spatie\Health\Enums\Status;
     use Tests\TestCase;
@@ -49,6 +50,7 @@
             parent::setUp();
 
             config(['signatures.api_key' => 'test-key']);
+            Cache::forget(HypixelApiCheck::CACHE_KEY);
         }
 
         public function testPassesAndReportsTheRemainingRequests(): void {
@@ -110,6 +112,41 @@
 
             $this->assertTrue($result->status->equals(Status::failed()));
             $this->assertSame('Unreachable', $result->getShortSummary());
+        }
+
+        public function testReusesTheAnswerForFiveMinutes(): void {
+            $this->fakeHypixel(['success' => false, 'cause' => 'Key throttle', 'throttle' => true], 429, remaining: 0);
+
+            HypixelApiCheck::new()->run();
+            $this->travel(4)->minutes();
+            $result = HypixelApiCheck::new()->run();
+
+            $this->assertTrue($result->status->equals(Status::failed()), 'A cached failure must keep failing');
+            Http::assertSentCount(1);
+
+            $this->travel(2)->minutes();
+            HypixelApiCheck::new()->run();
+
+            Http::assertSentCount(2);
+        }
+
+        public function testTheCachePeriodCanBeChanged(): void {
+            $this->fakeHypixel(['success' => true, 'player' => []], 200);
+
+            HypixelApiCheck::new()->cacheResponseForMinutes(15)->run();
+            $this->travel(14)->minutes();
+            HypixelApiCheck::new()->cacheResponseForMinutes(15)->run();
+
+            Http::assertSentCount(1);
+        }
+
+        public function testDoesNotCacheAFailedConnection(): void {
+            Http::fake([HypixelApiCheck::PLAYER_URL . '*' => Http::failedConnection()]);
+
+            HypixelApiCheck::new()->run();
+            HypixelApiCheck::new()->run();
+
+            Http::assertSentCount(2);
         }
 
         public function testFailsWithoutCallingTheApiWhenNoKeyIsSet(): void {

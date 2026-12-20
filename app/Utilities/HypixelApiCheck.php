@@ -33,6 +33,7 @@
     namespace App\Utilities;
 
     use Illuminate\Http\Client\ConnectionException;
+    use Illuminate\Support\Facades\Cache;
     use Illuminate\Support\Facades\Http;
     use Spatie\Health\Checks\Check;
     use Spatie\Health\Checks\Result;
@@ -41,13 +42,23 @@
      * Fails when the Hypixel API refuses the site's key, so a throttled, revoked or missing key is
      * noticed before the signatures start failing. Asks the API for one player and reads the status,
      * the cause Hypixel gives and the RateLimit headers. Warns when less than a tenth of the key's
-     * limit is left.
+     * limit is left. The answer is cached, so the check runs every minute but uses one request of the
+     * key per cache period (5 minutes by default).
      *
      * @package App\Utilities
      */
     class HypixelApiCheck extends Check {
         public const string PLAYER_URL = 'https://api.hypixel.net/v2/player';
         public const string PLAYER_UUID = 'b876ec32e396476ba1158438d83c67d4';
+        public const string CACHE_KEY = 'health:hypixel-api-response';
+
+        protected int $cacheMinutes = 5;
+
+        public function cacheResponseForMinutes(int $minutes): static {
+            $this->cacheMinutes = $minutes;
+
+            return $this;
+        }
 
         public function run(): Result {
             $result = Result::make();
@@ -58,27 +69,16 @@
             }
 
             try {
-                $response = Http::withHeaders(['API-Key' => $apiKey])
-                    ->timeout(10)
-                    ->get(self::PLAYER_URL, ['uuid' => self::PLAYER_UUID]);
+                $response = $this->fetchResponse($apiKey);
             } catch (ConnectionException $exception) {
                 return $result->shortSummary('Unreachable')->failed('Could not reach the Hypixel API: ' . $exception->getMessage());
             }
 
-            $limit = $this->intHeader($response->header('RateLimit-Limit'));
-            $remaining = $this->intHeader($response->header('RateLimit-Remaining'));
-            $reset = $this->intHeader($response->header('RateLimit-Reset'));
-            $cause = $response->json('cause');
+            ['status' => $status, 'success' => $success, 'cause' => $cause, 'limit' => $limit, 'remaining' => $remaining, 'reset' => $reset] = $response;
 
-            $result->meta([
-                'status'    => $response->status(),
-                'cause'     => $cause,
-                'limit'     => $limit,
-                'remaining' => $remaining,
-                'reset'     => $reset,
-            ]);
+            $result->meta($response);
 
-            if ($response->status() === 429) {
+            if ($status === 429) {
                 return $result->shortSummary('Throttled')->failed(
                     'The Hypixel API throttles the key: ' . ($cause ?? 'no cause given')
                     . ($limit !== null ? ". All {$limit} requests of this window are used" : '')
@@ -87,15 +87,15 @@
                 );
             }
 
-            if ($response->status() === 403) {
+            if ($status === 403) {
                 return $result->shortSummary('Key refused')->failed(
                     'The Hypixel API refuses the key: ' . ($cause ?? 'no cause given') . '. Check HYPIXEL_API_KEY or request a new key.'
                 );
             }
 
-            if (!$response->successful() || $response->json('success') !== true) {
-                return $result->shortSummary("HTTP {$response->status()}")->failed(
-                    "The Hypixel API answered with HTTP {$response->status()}: " . ($cause ?? 'no cause given') . '.'
+            if ($status < 200 || $status >= 300 || $success !== true) {
+                return $result->shortSummary("HTTP {$status}")->failed(
+                    "The Hypixel API answered with HTTP {$status}: " . ($cause ?? 'no cause given') . '.'
                 );
             }
 
@@ -106,6 +106,27 @@
             }
 
             return $result->shortSummary($limit !== null && $remaining !== null ? "{$remaining}/{$limit} left" : 'OK')->ok();
+        }
+
+        /**
+         * @return array{status: int, success: mixed, cause: mixed, limit: int|null, remaining: int|null, reset: int|null}
+         * @throws ConnectionException
+         */
+        private function fetchResponse(string $apiKey): array {
+            return Cache::remember(self::CACHE_KEY, now()->addMinutes($this->cacheMinutes), function () use ($apiKey): array {
+                $response = Http::withHeaders(['API-Key' => $apiKey])
+                    ->timeout(10)
+                    ->get(self::PLAYER_URL, ['uuid' => self::PLAYER_UUID]);
+
+                return [
+                    'status'    => $response->status(),
+                    'success'   => $response->json('success'),
+                    'cause'     => $response->json('cause'),
+                    'limit'     => $this->intHeader($response->header('RateLimit-Limit')),
+                    'remaining' => $this->intHeader($response->header('RateLimit-Remaining')),
+                    'reset'     => $this->intHeader($response->header('RateLimit-Reset')),
+                ];
+            });
         }
 
         private function intHeader(string $value): ?int {
