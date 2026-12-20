@@ -49,7 +49,7 @@
         protected function setUp(): void {
             parent::setUp();
 
-            config(['signatures.api_key' => 'test-key']);
+            config(['signatures.api_key' => 'test-key', 'cache.default' => 'array']);
             Cache::forget(HypixelApiCheck::CACHE_KEY);
         }
 
