@@ -59,6 +59,10 @@
          * @param string $line
          */
         protected function actuallyLog($level, $line): void {
+            if ($this->isSkippedThrottledRequest($line)) {
+                return;
+            }
+
             if (Str::contains($line, ['vendor/plancke/hypixel-php', '(200/429)', 'Operation timed out after'])) {
                 if (!Str::containsAll($line, ['DefaultFetcher.php', '(200/429)'])) {
                     Log::stack(['daily'])->log($this->levels[$level], $line, ['url' => Request::url()]);
@@ -66,5 +70,14 @@
             } else {
                 Log::log($this->levels[$level], $line);
             }
+        }
+
+        /**
+         * hypixel-php logs the message and the trace of every exception it catches. A request skipped
+         * by ThrottleAwareFetcher is expected while the key is throttled, so neither is logged.
+         */
+        protected function isSkippedThrottledRequest(string $line): bool {
+            return Str::contains($line, HypixelApiThrottledException::MESSAGE)
+                || Str::contains(Str::before($line, "\n"), 'ThrottleAwareFetcher->getURLContents(');
         }
     }
