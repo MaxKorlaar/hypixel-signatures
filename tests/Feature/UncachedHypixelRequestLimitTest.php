@@ -45,12 +45,17 @@
      */
     class UncachedHypixelRequestLimitTest extends TestCase {
         private const string IP = '203.0.113.7';
+        private const string OTHER_IP = '198.51.100.9';
 
         #[\Override]
         protected function setUp(): void {
             parent::setUp();
 
-            config(['cache.default' => 'array', 'signatures.uncached_requests_per_hour' => 2]);
+            config(['signatures.uncached_requests_per_hour' => 2]);
+
+            foreach ([self::IP, self::OTHER_IP] as $ip) {
+                RateLimiter::clear('hypixel-uncached:' . $ip);
+            }
 
             Route::middleware('hypixel.uncached')->get('/_test/lookups/{count}', static function (int $count): string {
                 for ($i = 0; $i < $count; $i++) {
@@ -113,7 +118,7 @@
             $this->requestWithLookups(1);
             $this->requestWithLookups(1);
 
-            $this->requestWithLookups(1, '198.51.100.9')->assertOk();
+            $this->requestWithLookups(1, self::OTHER_IP)->assertOk();
         }
 
         private function requestWithLookups(int $count, string $ip = self::IP): \Illuminate\Testing\TestResponse {
