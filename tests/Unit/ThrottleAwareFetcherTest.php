@@ -53,14 +53,14 @@
      * @package Tests\Unit
      */
     class ThrottleAwareFetcherTest extends TestCase {
-        private const string API_KEY = '00000000-0000-0000-0000-000000000000';
+        private const string API_KEY = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
         private const string PLAYER_URL = Fetcher::BASE_URL . 'player?uuid=b876ec32e396476ba1158438d83c67d4';
 
         #[\Override]
         protected function setUp(): void {
             parent::setUp();
 
-            config(['signatures.api_key' => self::API_KEY, 'signatures.api_throttle_backoff' => 60]);
+            config(['signatures.api_key' => self::API_KEY, 'signatures.api_throttle_backoff' => 60, 'cache.default' => 'array']);
             Cache::forget(HypixelApiThrottle::CACHE_KEY);
         }
 
