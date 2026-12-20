@@ -91,13 +91,13 @@
                 $this->requestWithLookups(0)->assertOk();
             }
 
-            $this->assertSame(0, RateLimiter::attempts($this->key()));
+            $this->assertSame(0, (int) RateLimiter::attempts($this->key()));
         }
 
         public function testARequestThatReachesTheApiCountsOnce(): void {
             $this->requestWithLookups(3)->assertOk();
 
-            $this->assertSame(1, RateLimiter::attempts($this->key()));
+            $this->assertSame(1, (int) RateLimiter::attempts($this->key()));
         }
 
         public function testOverTheLimitOnlyRequestsThatNeedTheApiAreRefused(): void {
@@ -106,18 +106,18 @@
 
             $this->requestWithLookups(1)->assertStatus(429)->assertHeader('Retry-After');
             $this->requestWithLookups(0)->assertOk()->assertSee('served');
-            $this->assertSame(2, RateLimiter::attempts($this->key()), 'Refused requests must not count');
+            $this->assertSame(2, (int) RateLimiter::attempts($this->key()), 'Refused requests must not count');
         }
 
         public function testTheLimitIsPerIp(): void {
             $this->requestWithLookups(1);
             $this->requestWithLookups(1);
 
-            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.9'])->get('/_test/lookups/1')->assertOk();
+            $this->requestWithLookups(1, '198.51.100.9')->assertOk();
         }
 
-        private function requestWithLookups(int $count): \Illuminate\Testing\TestResponse {
-            return $this->withServerVariables(['REMOTE_ADDR' => self::IP])->get("/_test/lookups/{$count}");
+        private function requestWithLookups(int $count, string $ip = self::IP): \Illuminate\Testing\TestResponse {
+            return $this->call('GET', "/_test/lookups/{$count}", server: ['REMOTE_ADDR' => $ip]);
         }
 
         private function key(): string {

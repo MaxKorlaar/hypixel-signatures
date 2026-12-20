@@ -48,7 +48,8 @@
     class LimitUncachedHypixelRequests {
         public function handle(Request $request, Closure $next): Response {
             $key = 'hypixel-uncached:' . $request->ip();
-            $usage = app(HypixelApiUsage::class);
+            $usage = new HypixelApiUsage();
+            app()->instance(HypixelApiUsage::class, $usage);
 
             $usage->useCacheOnly(RateLimiter::tooManyAttempts($key, config('signatures.uncached_requests_per_hour')));
 
