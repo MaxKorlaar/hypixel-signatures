@@ -37,6 +37,7 @@
     use Spatie\Health\Commands\DispatchQueueCheckJobsCommand;
     use Spatie\Health\Commands\RunHealthChecksCommand;
     use Spatie\Health\Commands\ScheduleCheckHeartbeatCommand;
+    use Spatie\Health\Models\HealthCheckResultHistoryItem;
 
     /**
      * Class Kernel
@@ -65,6 +66,7 @@
             $schedule->command('clean:directories')->hourly()->storeOutput();
             $schedule->command('horizon:snapshot')->everyFiveMinutes()->storeOutput();
             $schedule->command('cloudflare:reload')->weekly()->storeOutput();
+            $schedule->command('model:prune', ['--model' => [HealthCheckResultHistoryItem::class]])->daily();
             $schedule->command(ScheduleCheckHeartbeatCommand::class)->everyMinute();
             $schedule->command(RunHealthChecksCommand::class)->everyMinute();
             $schedule->command(DispatchQueueCheckJobsCommand::class)->everyMinute();
