@@ -32,6 +32,7 @@
 
     namespace App\Utilities;
 
+    use Plancke\HypixelPHP\cache\CacheHandler;
     use Plancke\HypixelPHP\cache\CacheTimes;
     use Plancke\HypixelPHP\classes\HypixelObject;
     use Plancke\HypixelPHP\exceptions\HypixelPHPException;
@@ -57,11 +58,15 @@
         public function __construct() {
             $this->api = new HypixelPHP(config('signatures.api_key'));
             $this->api->setLogger(new LaravelLogger($this->api));
+            $this->api->setFetcher(new ThrottleAwareFetcher($this->api));
             
             // Use custom cache handler with proper guild lookup implementations
             $cacheHandler = new CustomFlatFileCacheHandler($this->api);
             $cacheHandler->setBaseDirectory(storage_path('app/cache/hypixelphp'));
             $cacheHandler->setCacheTime(CacheTimes::STATUS, 60);
+            if (HypixelApiThrottle::isActive()) {
+                $cacheHandler->setGlobalTime(CacheHandler::MAX_CACHE_TIME);
+            }
             $this->api->setCacheHandler($cacheHandler);
             
             $this->api->getFetcher()->setTimeOut(config('signatures.api_timeout'));
