@@ -35,6 +35,7 @@
     use App\Http\Middleware\Authenticate;
     use App\Http\Middleware\CheckForMaintenanceMode;
     use App\Http\Middleware\EncryptCookies;
+    use App\Http\Middleware\LimitUncachedHypixelRequests;
     use App\Http\Middleware\RedirectIfAuthenticated;
     use App\Http\Middleware\SetLanguage;
     use App\Http\Middleware\TrimStrings;
@@ -118,6 +119,7 @@
             'cache.headers'    => SetCacheHeaders::class,
             'can'              => Authorize::class,
             'guest'            => RedirectIfAuthenticated::class,
+            'hypixel.uncached' => LimitUncachedHypixelRequests::class,
             'password.confirm' => RequirePassword::class,
             'signed'           => ValidateSignature::class,
             'throttle'         => ThrottleRequests::class,

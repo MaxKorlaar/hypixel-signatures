@@ -84,13 +84,6 @@
                 return response()->view('errors.429', ['retry_after' => $retryAfter], 429);
             }));
 
-            RateLimiter::for('guild-statistics', static fn(Request $request) => Limit::perHour($request->routeIs('*.json') ? 1200 : 60)
-                ->by(($request->routeIs('*.json') ? 'json:' : 'page:') . $request->ip())
-                ->response(function (Request $request, array $headers) {
-                    $retryAfter = $headers['Retry-After'] ?? 3600;
-                    return response()->view('errors.429', ['retry_after' => $retryAfter], 429);
-                }));
-
             RateLimiter::for('player', static fn(Request $request) => Limit::perHour(600)->by($request->ip())->response(function (Request $request, array $headers) {
                 $retryAfter = $headers['Retry-After'] ?? 3600;
                 return response()->view('errors.429', ['retry_after' => $retryAfter], 429);

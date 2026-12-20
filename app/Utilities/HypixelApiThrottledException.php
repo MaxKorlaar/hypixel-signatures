@@ -35,13 +35,14 @@
     use Plancke\HypixelPHP\exceptions\BadResponseCodeException;
 
     /**
-     * Thrown instead of making a Hypixel API request while the key is throttled. Extends the 429
+     * Thrown instead of making a Hypixel API request while the key is throttled or the visitor is over
+     * their limit of uncached requests. Extends the 429
      * exception, so hypixel-php handles it the same way and returns the cached object, if any.
      *
      * @package App\Utilities
      */
     class HypixelApiThrottledException extends BadResponseCodeException {
-        public const string MESSAGE = 'Skipped a Hypixel API request because the key is throttled';
+        public const string MESSAGE = 'Skipped a Hypixel API request: the key is throttled or the visitor is over their limit';
 
         public function __construct() {
             parent::__construct(200, 429);

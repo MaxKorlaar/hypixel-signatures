@@ -33,6 +33,7 @@
     namespace App\Providers;
 
     use App\Utilities\HypixelApiCheck;
+    use App\Utilities\HypixelApiUsage;
     use App\Utilities\QueuePreforkCheck;
     use Illuminate\Routing\UrlGenerator;
     use Illuminate\Support\ServiceProvider;
@@ -57,7 +58,7 @@
          */
         #[\Override]
         public function register(): void {
-            //
+            $this->app->scoped(HypixelApiUsage::class);
         }
 
         /**
