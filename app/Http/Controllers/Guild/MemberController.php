@@ -36,6 +36,7 @@
     use App\Http\Controllers\Controller;
     use App\Jobs\Guild\LoadMemberData;
     use App\Utilities\HypixelAPI;
+    use App\Utilities\HypixelApiUsage;
     use Cache;
     use Illuminate\Contracts\Foundation\Application;
     use Illuminate\Contracts\View\Factory;
@@ -140,7 +141,7 @@
                     } else {
                         $memberArray['loading'] = true;
 
-                        if ($queued < $max) {
+                        if ($queued < $max && !Cache::has('hypixel.guild_player_load.' . $uuid) && app(HypixelApiUsage::class)->allowsLookup()) {
                             Cache::remember('hypixel.guild_player_load.' . $uuid, 60, static function () use ($uuid) {
                                 LoadMemberData::dispatch($uuid);
                             });

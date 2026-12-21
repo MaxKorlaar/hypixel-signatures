@@ -66,26 +66,26 @@
     Route::get('/guild/', 'Guild\GuildController@getIndex')->name('guild');
     Route::post('/guild/', 'Guild\GuildController@redirectToInfo')->name('guild.form_redirect');
     Route::get('/guild/{name}', 'Guild\GuildController@getInfo')->name('guild.info')->middleware(['throttle:guild']);
-    Route::get('/guild/{name}/members', 'Guild\MemberController@getMembers')->name('guild.members')->middleware(['throttle:guild-statistics']);
-    Route::get('/guild/{name}/members.json', 'Guild\MemberController@getMembers')->name('guild.members.json')->middleware(['throttle:guild-statistics']);
+    Route::get('/guild/{name}/members', 'Guild\MemberController@getMembers')->name('guild.members')->middleware(['hypixel.uncached']);
+    Route::get('/guild/{name}/members.json', 'Guild\MemberController@getMembers')->name('guild.members.json')->middleware(['hypixel.uncached']);
 
-    Route::get('/guild/{name}/games/skywars', 'Guild\SkyWarsController@getSkyWarsStatistics')->name('guild.games.skywars')->middleware(['throttle:guild-statistics']);
-    Route::get('/guild/{name}/games/skywars.json', 'Guild\SkyWarsController@getSkyWarsStatistics')->name('guild.games.skywars.json')->middleware(['throttle:guild-statistics']);
+    Route::get('/guild/{name}/games/skywars', 'Guild\SkyWarsController@getSkyWarsStatistics')->name('guild.games.skywars')->middleware(['hypixel.uncached']);
+    Route::get('/guild/{name}/games/skywars.json', 'Guild\SkyWarsController@getSkyWarsStatistics')->name('guild.games.skywars.json')->middleware(['hypixel.uncached']);
 
-    Route::get('/guild/{name}/games/bedwars', 'Guild\BedWarsController@getBedWarsStatistics')->name('guild.games.bedwars')->middleware(['throttle:guild-statistics']);
-    Route::get('/guild/{name}/games/bedwars.json', 'Guild\BedWarsController@getBedWarsStatistics')->name('guild.games.bedwars.json')->middleware(['throttle:guild-statistics']);
+    Route::get('/guild/{name}/games/bedwars', 'Guild\BedWarsController@getBedWarsStatistics')->name('guild.games.bedwars')->middleware(['hypixel.uncached']);
+    Route::get('/guild/{name}/games/bedwars.json', 'Guild\BedWarsController@getBedWarsStatistics')->name('guild.games.bedwars.json')->middleware(['hypixel.uncached']);
 
-    Route::get('/guild/{name}/games/tnt-games', 'Guild\TNTGamesController@getTNTGamesStatistics')->name('guild.games.tntgames')->middleware(['throttle:guild-statistics']);
-    Route::get('/guild/{name}/games/tnt-games.json', 'Guild\TNTGamesController@getTNTGamesStatistics')->name('guild.games.tntgames.json')->middleware(['throttle:guild-statistics']);
+    Route::get('/guild/{name}/games/tnt-games', 'Guild\TNTGamesController@getTNTGamesStatistics')->name('guild.games.tntgames')->middleware(['hypixel.uncached']);
+    Route::get('/guild/{name}/games/tnt-games.json', 'Guild\TNTGamesController@getTNTGamesStatistics')->name('guild.games.tntgames.json')->middleware(['hypixel.uncached']);
 
-    Route::get('/guild/{name}/games/megawalls', 'Guild\MegaWallsController@getMegaWallsStatistics')->name('guild.games.megawalls')->middleware(['throttle:guild-statistics']);
-    Route::get('/guild/{name}/games/megawalls.json', 'Guild\MegaWallsController@getMegaWallsStatistics')->name('guild.games.megawalls.json')->middleware(['throttle:guild-statistics']);
+    Route::get('/guild/{name}/games/megawalls', 'Guild\MegaWallsController@getMegaWallsStatistics')->name('guild.games.megawalls')->middleware(['hypixel.uncached']);
+    Route::get('/guild/{name}/games/megawalls.json', 'Guild\MegaWallsController@getMegaWallsStatistics')->name('guild.games.megawalls.json')->middleware(['hypixel.uncached']);
 
-    Route::get('/guild/{name}/games/murder-mystery', 'Guild\MurderMysteryController@getMurderMysteryStatistics')->name('guild.games.murdermystery')->middleware(['throttle:guild-statistics']);
-    Route::get('/guild/{name}/games/murder-mystery.json', 'Guild\MurderMysteryController@getMurderMysteryStatistics')->name('guild.games.murdermystery.json')->middleware(['throttle:guild-statistics']);
+    Route::get('/guild/{name}/games/murder-mystery', 'Guild\MurderMysteryController@getMurderMysteryStatistics')->name('guild.games.murdermystery')->middleware(['hypixel.uncached']);
+    Route::get('/guild/{name}/games/murder-mystery.json', 'Guild\MurderMysteryController@getMurderMysteryStatistics')->name('guild.games.murdermystery.json')->middleware(['hypixel.uncached']);
 
-    Route::get('/guild/{name}/members/general', 'Guild\GeneralStatsController@getGeneralStatistics')->name('guild.members.general')->middleware(['throttle:guild-statistics']);
-    Route::get('/guild/{name}/members/general.json', 'Guild\GeneralStatsController@getGeneralStatistics')->name('guild.members.general.json')->middleware(['throttle:guild-statistics']);
+    Route::get('/guild/{name}/members/general', 'Guild\GeneralStatsController@getGeneralStatistics')->name('guild.members.general')->middleware(['hypixel.uncached']);
+    Route::get('/guild/{name}/members/general.json', 'Guild\GeneralStatsController@getGeneralStatistics')->name('guild.members.general.json')->middleware(['hypixel.uncached']);
 
     Route::prefix('status-sig')->group(static function () {
         Route::get('/', 'RedirectOldSignaturesController@redirectIndex');

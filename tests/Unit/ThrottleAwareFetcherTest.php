@@ -35,6 +35,7 @@
     use App\Utilities\HypixelAPI;
     use App\Utilities\HypixelApiThrottle;
     use App\Utilities\HypixelApiThrottledException;
+    use App\Utilities\HypixelApiUsage;
     use App\Utilities\LaravelLogger;
     use App\Utilities\ThrottleAwareFetcher;
     use Illuminate\Support\Facades\Cache;
@@ -101,6 +102,26 @@
 
             $this->assertTrue($response->wasSuccessful());
             $this->assertSame(1, $fetcher->requests);
+        }
+
+        public function testSkipsAndRecordsLookupsRefusedForAVisitorOverTheLimit(): void {
+            app(HypixelApiUsage::class)->useCacheOnly();
+            $fetcher = $this->fetcherAnswering(200);
+
+            try {
+                $fetcher->getURLContents(self::PLAYER_URL);
+                $this->fail('The request should have been skipped');
+            } catch (HypixelApiThrottledException) {
+            }
+
+            $this->assertSame(0, $fetcher->requests);
+            $this->assertTrue(app(HypixelApiUsage::class)->refusedLookups());
+        }
+
+        public function testCountsLookupsThatReachTheApi(): void {
+            $this->fetcherAnswering(200)->getURLContents(self::PLAYER_URL);
+
+            $this->assertTrue(app(HypixelApiUsage::class)->madeLookups());
         }
 
         public function testOtherErrorsDoNotStartTheBackoff(): void {

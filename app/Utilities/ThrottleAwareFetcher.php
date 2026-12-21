@@ -40,7 +40,8 @@
 
     /**
      * hypixel-php's curl fetcher, but it stops calling the Hypixel API for a while after a 429, so a
-     * throttled key is not hit again on every page view. Other hosts (such as Mojang) are not affected.
+     * throttled key is not hit again on every page view, and skips calls that HypixelApiUsage refuses
+     * for a visitor over their limit. Other hosts (such as Mojang) are not affected.
      *
      * @package App\Utilities
      */
@@ -52,7 +53,7 @@
         public function getURLContents(string $url, $options = []): Response {
             $isHypixelApi = str_starts_with($url, Fetcher::BASE_URL);
 
-            if ($isHypixelApi && HypixelApiThrottle::isActive()) {
+            if ($isHypixelApi && (HypixelApiThrottle::isActive() || !app(HypixelApiUsage::class)->allowsLookup())) {
                 throw new HypixelApiThrottledException();
             }
 
